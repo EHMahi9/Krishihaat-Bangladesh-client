@@ -1,5 +1,6 @@
 "use client";
 
+import { Trends } from "@/components/DashboardInsights";
 import { useEffect, useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { DashboardShell } from "@/components/DashboardShell";
@@ -15,25 +16,17 @@ interface AdminStats {
 }
 
 export default function AdminOverviewPage() {
+  const [loadFailed, setLoadFailed] = useState(false);
   const [stats, setStats] = useState<AdminStats | null>(null);
 
   useEffect(() => {
     apiFetch<{ success: boolean } & AdminStats>("/api/admin/stats", { auth: true })
       .then((res) => setStats(res))
-      .catch(() =>
-        setStats({
-          totalUsers: 0,
-          totalOperators: 0,
-          pendingOperators: 0,
-          totalBatches: 0,
-          totalRevenue: 0,
-          revenueByCategory: [],
-        })
-      );
+      .catch(() => setLoadFailed(true));
   }, []);
 
   return (
-    <DashboardShell allowedRoles={["admin"]}>
+    <DashboardShell loadFailed={loadFailed} allowedRoles={["admin"]}>
       <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Admin Platform Analytics</h1>
       <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Live platform metrics powered by MongoDB aggregation.</p>
 
@@ -90,6 +83,7 @@ export default function AdminOverviewPage() {
           </div>
         </>
       )}
+      <Trends role="admin" />
     </DashboardShell>
   );
 }

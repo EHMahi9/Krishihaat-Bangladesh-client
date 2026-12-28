@@ -7,6 +7,7 @@ import { DashboardShell } from "@/components/DashboardShell";
 import { apiFetch, type Batch } from "@/lib/api";
 
 export default function OperatorMyBatchesPage() {
+  const [loadFailed, setLoadFailed] = useState(false);
   const [batches, setBatches] = useState<Batch[]>([]);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<Batch | null>(null);
@@ -25,7 +26,7 @@ export default function OperatorMyBatchesPage() {
       });
       setBatches(res.batches || []);
     } catch {
-      setBatches([]);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -34,7 +35,7 @@ export default function OperatorMyBatchesPage() {
   useEffect(() => {
     apiFetch<{ success: boolean; batches: Batch[] }>("/api/batches/my", { auth: true })
       .then((res) => setBatches(res.batches || []))
-      .catch(() => setBatches([]))
+      .catch(() => setLoadFailed(true))
       .finally(() => setLoading(false));
   }, []);
 
@@ -89,7 +90,7 @@ export default function OperatorMyBatchesPage() {
   }
 
   return (
-    <DashboardShell allowedRoles={["operator"]}>
+    <DashboardShell loadFailed={loadFailed} allowedRoles={["operator"]}>
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white">My Batches</h1>

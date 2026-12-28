@@ -5,18 +5,19 @@ import { DashboardShell } from "@/components/DashboardShell";
 import { apiFetch, type PaymentRecord } from "@/lib/api";
 
 export default function UserPaymentsPage() {
+  const [loadFailed, setLoadFailed] = useState(false);
   const [payments, setPayments] = useState<PaymentRecord[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     apiFetch<{ success: boolean; payments: PaymentRecord[] }>("/api/payments/my", { auth: true })
       .then((res) => setPayments(res.payments || []))
-      .catch(() => setPayments([]))
+      .catch(() => setLoadFailed(true))
       .finally(() => setLoading(false));
   }, []);
 
   return (
-    <DashboardShell allowedRoles={["user"]}>
+    <DashboardShell loadFailed={loadFailed} allowedRoles={["user"]}>
       <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Payment History</h1>
       <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">All SSLCommerz and Stripe payment attempts and confirmed receipts.</p>
 

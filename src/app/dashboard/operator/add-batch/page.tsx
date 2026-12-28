@@ -1,5 +1,7 @@
 "use client";
 
+import { ImageField } from "@/components/ImageField";
+
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertCircle, Sparkles } from "lucide-react";
@@ -11,6 +13,7 @@ import { BD_DISTRICTS } from "@/lib/districts";
 
 export default function AddBatchPage() {
   const router = useRouter();
+  const [loadFailed, setLoadFailed] = useState(false);
   const [user, setUser] = useState<AppUser | null>(null);
   const [crops, setCrops] = useState<Crop[]>([]);
   const [cropId, setCropId] = useState("");
@@ -29,13 +32,13 @@ export default function AddBatchPage() {
   const [priceHint, setPriceHint] = useState<string | null>(null);
 
   useEffect(() => {
-    syncJwtFromSession().then(({ user: u }) => setUser(u));
+    syncJwtFromSession().then(({ user: u }) => u ? setUser(u) : setLoadFailed(true));
     apiFetch<{ success: boolean; crops: Crop[] }>("/api/crops?activeOnly=true")
       .then((res) => {
         setCrops(res.crops || []);
         if (res.crops?.length) setCropId(res.crops[0]._id);
       })
-      .catch(() => setCrops([]));
+      .catch(() => setLoadFailed(true));
   }, []);
 
   async function handleAiDraft() {
@@ -43,7 +46,7 @@ export default function AddBatchPage() {
     if (!selectedCrop) return;
     setAiWriting(true);
     try {
-      const res = await apiFetch<{ success: boolean; reply: string }>("/api/ai/assist", {
+      const res = await apiFetch<{ success: boolean; reply: string }>("/api/ai/batch", {
         method: "POST",
         auth: true,
         body: JSON.stringify({
@@ -64,7 +67,7 @@ export default function AddBatchPage() {
     if (!selectedCrop) return;
     setAiPricing(true);
     try {
-      const res = await apiFetch<{ success: boolean; reply: string }>("/api/ai/assist", {
+      const res = await apiFetch<{ success: boolean; reply: string }>("/api/ai/batch", {
         method: "POST",
         auth: true,
         body: JSON.stringify({
@@ -110,7 +113,7 @@ export default function AddBatchPage() {
   }
 
   return (
-    <DashboardShell allowedRoles={["operator"]}>
+    <DashboardShell loadFailed={loadFailed} allowedRoles={["operator"]}>
       <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Add Harvest Batch</h1>
       <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">List an upcoming harvest from an active crop.</p>
 
@@ -214,15 +217,7 @@ export default function AddBatchPage() {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Image URL</label>
-              <input
-                type="url"
-                value={image}
-                onChange={(e) => setImage(e.target.value)}
-                placeholder="https://images.unsplash.com/..."
-                required
-                className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-              />
+              <ImageField value={image} change={setImage} required />
             </div>
             <div>
               <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Harvest Date (future)</label>

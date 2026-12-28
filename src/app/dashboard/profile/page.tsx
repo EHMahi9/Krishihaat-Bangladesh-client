@@ -1,5 +1,7 @@
 "use client";
 
+import { ImageField } from "@/components/ImageField";
+
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { DashboardShell } from "@/components/DashboardShell";
@@ -8,17 +10,20 @@ import { syncJwtFromSession, type AppUser } from "@/lib/auth-client";
 import { BD_DISTRICTS } from "@/lib/districts";
 
 export default function ProfilePage() {
+  const [loadFailed, setLoadFailed] = useState(false);
   const [user, setUser] = useState<AppUser | null>(null);
   const [name, setName] = useState("");
   const [image, setImage] = useState("");
   const [phone, setPhone] = useState("");
   const [district, setDistrict] = useState("Dhaka");
   const [address, setAddress] = useState("");
+  const [farmBio, setFarmBio] = useState("");
   const [farmName, setFarmName] = useState("");
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     syncJwtFromSession().then(({ user: u }) => {
+      if (!u) setLoadFailed(true);
       if (u) {
         setUser(u);
         setName(u.name || "");
@@ -26,6 +31,7 @@ export default function ProfilePage() {
         setPhone(u.phone || "");
         setDistrict(u.district || "Dhaka");
         setAddress(u.address || "");
+        setFarmBio(u.farmBio || "");
         setFarmName(u.farmName || "");
       }
     });
@@ -38,7 +44,7 @@ export default function ProfilePage() {
       await apiFetch("/api/profile", {
         method: "PATCH",
         auth: true,
-        body: JSON.stringify({ name, image, phone, district, address, farmName }),
+        body: JSON.stringify({ name, image, phone, district, address, farmName, farmBio }),
       });
       await syncJwtFromSession();
       toast.success("Profile updated! Refreshing header...");
@@ -51,7 +57,7 @@ export default function ProfilePage() {
   }
 
   return (
-    <DashboardShell allowedRoles={["user", "operator", "admin"]}>
+    <DashboardShell loadFailed={loadFailed} allowedRoles={["user", "operator", "admin"]}>
       <div className="mx-auto max-w-2xl rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
         <h1 className="text-xl font-bold text-slate-900 dark:text-white">My Profile</h1>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Update your contact details and display photo.</p>
@@ -90,14 +96,7 @@ export default function ProfilePage() {
           </div>
 
           <div>
-            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Photo URL</label>
-            <input
-              type="url"
-              value={image}
-              onChange={(e) => setImage(e.target.value)}
-              placeholder="https://..."
-              className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-            />
+            <ImageField value={image} change={setImage} avatar />
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
@@ -145,6 +144,11 @@ export default function ProfilePage() {
                 onChange={(e) => setFarmName(e.target.value)}
                 className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
               />
+              <label className="mt-4 block text-xs font-semibold">Public farm introduction
+                <textarea value={farmBio} onChange={(e) => setFarmBio(e.target.value)} maxLength={500}
+                  placeholder="What do you grow and how do you prepare it for delivery?"
+                  className="mt-2 block w-full rounded-xl border bg-transparent p-3 text-sm" />
+              </label>
             </div>
           )}
 

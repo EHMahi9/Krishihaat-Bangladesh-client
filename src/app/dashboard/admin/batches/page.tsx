@@ -5,6 +5,7 @@ import { DashboardShell } from "@/components/DashboardShell";
 import { apiFetch, type Batch } from "@/lib/api";
 
 export default function AdminBatchesPage() {
+  const [loadFailed, setLoadFailed] = useState(false);
   const [batches, setBatches] = useState<Batch[]>([]);
   const [status, setStatus] = useState("all");
 
@@ -12,11 +13,11 @@ export default function AdminBatchesPage() {
     const qs = status !== "all" ? `?status=${status}` : "";
     apiFetch<{ success: boolean; batches: Batch[] }>(`/api/admin/batches${qs}`, { auth: true })
       .then((res) => setBatches(res.batches || []))
-      .catch(() => setBatches([]));
+      .catch(() => setLoadFailed(true));
   }, [status]);
 
   return (
-    <DashboardShell allowedRoles={["admin"]}>
+    <DashboardShell loadFailed={loadFailed} allowedRoles={["admin"]}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white">All Harvest Batches</h1>

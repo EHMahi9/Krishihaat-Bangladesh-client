@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { OrderTools } from "@/components/OrderTools";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { DashboardShell } from "@/components/DashboardShell";
@@ -19,17 +20,18 @@ interface BatchOrdersResponse {
 
 export default function OperatorBatchOrdersPage() {
   const { id } = useParams<{ id: string }>();
+  const [loadFailed, setLoadFailed] = useState(false);
   const [data, setData] = useState<BatchOrdersResponse | null>(null);
 
   useEffect(() => {
     if (!id) return;
     apiFetch<BatchOrdersResponse>(`/api/batches/${id}/orders`, { auth: true })
       .then(setData)
-      .catch(() => setData({ success: false, orders: [], summary: { totalOrders: 0, totalKgSold: 0, availableKg: 0, revenue: 0 } }));
+      .catch(() => setLoadFailed(true));
   }, [id]);
 
   return (
-    <DashboardShell allowedRoles={["operator"]}>
+    <DashboardShell loadFailed={loadFailed} allowedRoles={["operator"]}>
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Batch Buyer List</h1>
         <Link href="/dashboard/operator/my-batches" className="text-sm font-semibold text-emerald-700 underline dark:text-emerald-400">
@@ -57,6 +59,7 @@ export default function OperatorBatchOrdersPage() {
                   <th className="px-4 py-3">Amount</th>
                   <th className="px-4 py-3">Status</th>
                   <th className="px-4 py-3">Payment</th>
+                  <th className="px-4 py-3">Order updates</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -69,6 +72,7 @@ export default function OperatorBatchOrdersPage() {
                     <td className="px-4 py-3 font-semibold">৳{o.totalAmount}</td>
                     <td className="px-4 py-3 capitalize">{o.status}</td>
                     <td className="px-4 py-3 uppercase text-xs font-semibold">{o.paymentStatus.replace("_", " ")}</td>
+                    <td className="px-4 py-3"><OrderTools order={o} operator /></td>
                   </tr>
                 ))}
               </tbody>

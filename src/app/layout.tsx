@@ -1,8 +1,10 @@
+import { CompareProvider } from "@/components/Compare";
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { Toaster } from "sonner";
 import { HarvestAssistant } from "@/components/HarvestAssistant";
 import { LanguageProvider } from "@/components/LanguageProvider";
+import { HarvestTools } from "@/components/HarvestTools";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import "./globals.css";
 
@@ -34,7 +36,7 @@ export default function RootLayout({
       >
         <ThemeProvider>
           <LanguageProvider>
-            {children}
+            <HarvestTools><CompareProvider>{children}</CompareProvider></HarvestTools>
             <HarvestAssistant />
             <Toaster richColors position="top-right" />
           </LanguageProvider>

@@ -1,5 +1,8 @@
 "use client";
 
+import { useStock } from "@/components/HarvestTools";
+import { LoadError } from "@/components/LoadError";
+
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Search, RotateCcw, ChevronLeft, ChevronRight, SlidersHorizontal } from "lucide-react";
@@ -8,6 +11,7 @@ import { BD_DISTRICTS, CROP_CATEGORIES } from "@/lib/districts";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { BatchCard } from "@/components/BatchCard";
+import { useLanguage } from "@/components/LanguageProvider";
 
 interface BatchesResponse {
   success: boolean;
@@ -20,6 +24,7 @@ interface BatchesResponse {
 function BatchesContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { t } = useLanguage();
 
   const search = searchParams.get("search") || "";
   const category = searchParams.get("category") || "";
@@ -84,6 +89,7 @@ function BatchesContent() {
   };
 
   const batches = batchesData?.batches || [];
+  const stock = useStock(batches.map((b) => b._id).join(","));
   const totalPages = batchesData?.totalPages || 1;
 
   return (
@@ -95,10 +101,10 @@ function BatchesContent() {
         <div className="bg-gradient-to-br from-emerald-950 via-emerald-900 to-emerald-800 py-12 text-white">
           <div className="mx-auto max-w-6xl px-4">
             <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
-              Harvest Batches Marketplace
+              {t.batchesTitle}
             </h1>
             <p className="mt-2 max-w-xl text-sm text-emerald-100/90">
-              Explore direct pre-order batches from verified farmers across Bangladesh. Filter by crop category, district, or sort by pricing and harvest time.
+              {t.batchesSub}
             </p>
           </div>
         </div>
@@ -116,7 +122,7 @@ function BatchesContent() {
                   : "border border-slate-200 bg-white text-slate-700 hover:border-emerald-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
               }`}
             >
-              All Harvests
+              {t.allHarvests}
             </button>
             {CROP_CATEGORIES.map((cat) => (
               <button
@@ -143,7 +149,7 @@ function BatchesContent() {
                   type="text"
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
-                  placeholder="Search title or crop name..."
+                  placeholder={t.searchPlaceholder}
                   className="w-full rounded-xl border border-slate-200 bg-stone-50/50 py-2.5 pl-10 pr-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:focus:bg-slate-800"
                 />
               </div>
@@ -155,7 +161,7 @@ function BatchesContent() {
                   onChange={(e) => updateFilters({ category: e.target.value })}
                   className="w-full rounded-xl border border-slate-200 bg-stone-50/50 py-2.5 px-3 text-sm text-slate-900 focus:border-emerald-600 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:focus:bg-slate-800"
                 >
-                  <option value="">All Categories</option>
+                  <option value="">{t.allCategories}</option>
                   {CROP_CATEGORIES.map((cat) => (
                     <option key={cat} value={cat}>
                       {cat}
@@ -171,7 +177,7 @@ function BatchesContent() {
                   onChange={(e) => updateFilters({ district: e.target.value })}
                   className="w-full rounded-xl border border-slate-200 bg-stone-50/50 py-2.5 px-3 text-sm text-slate-900 focus:border-emerald-600 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:focus:bg-slate-800"
                 >
-                  <option value="">All Districts</option>
+                  <option value="">{t.allDistricts}</option>
                   {BD_DISTRICTS.map((dist) => (
                     <option key={dist} value={dist}>
                       {dist}
@@ -187,10 +193,10 @@ function BatchesContent() {
                   onChange={(e) => updateFilters({ sort: e.target.value })}
                   className="w-full rounded-xl border border-slate-200 bg-stone-50/50 py-2.5 px-3 text-sm text-slate-900 focus:border-emerald-600 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:focus:bg-slate-800"
                 >
-                  <option value="newest">Newest First</option>
-                  <option value="price-asc">Price: Low to High</option>
-                  <option value="price-desc">Price: High to Low</option>
-                  <option value="harvest-asc">Harvest Date: Soonest</option>
+                  <option value="newest">{t.sortNewest}</option>
+                  <option value="price-asc">{t.sortPriceAsc}</option>
+                  <option value="price-desc">{t.sortPriceDesc}</option>
+                  <option value="harvest-asc">{t.sortHarvestAsc}</option>
                 </select>
               </div>
             </form>
@@ -199,25 +205,25 @@ function BatchesContent() {
             {(search || category || district || sort !== "newest") && (
               <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4 dark:border-slate-800">
                 <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
-                  <span className="font-semibold text-slate-900 dark:text-white">Active Filters:</span>
+                  <span className="font-semibold text-slate-900 dark:text-white">{t.activeFilters}</span>
                   {search && (
                     <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-                      Search: &ldquo;{search}&rdquo;
+                      {t.filterSearch}: &ldquo;{search}&rdquo;
                     </span>
                   )}
                   {category && (
                     <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-                      Category: {category}
+                      {t.filterCategory}: {category}
                     </span>
                   )}
                   {district && (
                     <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-                      District: {district}
+                      {t.filterDistrict}: {district}
                     </span>
                   )}
                   {sort !== "newest" && (
                     <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-                      Sort: {sort}
+                      {t.filterSort}: {sort}
                     </span>
                   )}
                 </div>
@@ -227,14 +233,14 @@ function BatchesContent() {
                   className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
-                  Clear Filters
+                  {t.clearFilters}
                 </button>
               </div>
             )}
           </div>
 
           {/* Batches Grid / Loading / Empty state */}
-          {loading ? (
+          {batchesData?.success === false ? <LoadError /> : loading ? (
             <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {[...Array(6)].map((_, idx) => (
                 <div key={idx} className="h-80 animate-pulse rounded-2xl bg-slate-200/70 dark:bg-slate-800" />
@@ -245,22 +251,22 @@ function BatchesContent() {
               <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400">
                 <SlidersHorizontal className="h-6 w-6" />
               </div>
-              <h3 className="mt-4 text-base font-bold text-slate-900 dark:text-white">No batches found</h3>
+              <h3 className="mt-4 text-base font-bold text-slate-900 dark:text-white">{t.noBatchesTitle}</h3>
               <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
-                We couldn&apos;t find any harvest batches matching your current filter criteria.
+                {t.noBatchesSub}
               </p>
               <button
                 onClick={handleClearFilters}
                 className="mt-6 inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-5 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-emerald-800"
               >
-                Clear Filters & View All
+                {t.clearFiltersViewAll}
               </button>
             </div>
           ) : (
             <>
               <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 {batches.map((batch, idx) => (
-                  <BatchCard key={batch._id} batch={batch} index={idx} />
+                  <BatchCard key={batch._id} batch={{ ...batch, ...stock?.rows.find((row) => row._id === batch._id) }} index={idx} />
                 ))}
               </div>
 
@@ -273,7 +279,7 @@ function BatchesContent() {
                     className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm disabled:opacity-40 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
                   >
                     <ChevronLeft className="h-4 w-4" />
-                    Previous
+                    {t.previous}
                   </button>
 
                   <div className="flex items-center gap-1">
@@ -301,7 +307,7 @@ function BatchesContent() {
                     onClick={() => updateFilters({ page: (page + 1).toString() })}
                     className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm disabled:opacity-40 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
                   >
-                    Next
+                    {t.next}
                     <ChevronRight className="h-4 w-4" />
                   </button>
                 </div>

@@ -2,10 +2,10 @@
 
 import { motion } from "framer-motion";
 import { Sprout } from "lucide-react";
-import { useLanguage } from "@/components/LanguageProvider";
+import { useTranslations } from "@/components/LanguageProvider";
 
 export default function Loading() {
-  const { t } = useLanguage();
+  const t = useTranslations();
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-stone-50 px-4 dark:bg-slate-950">

@@ -1,11 +1,13 @@
 "use client";
 
+import Image from "next/image";
+import { isExternalPhoto } from "@/lib/photos";
 import { useEffect, useState } from "react";
-import { FileDown, Star } from "lucide-react";
+import { Star } from "lucide-react";
 import { toast } from "sonner";
 import { DashboardShell } from "@/components/DashboardShell";
 import { apiFetch, type Order } from "@/lib/api";
-import { downloadOrderInvoice } from "@/lib/invoice";
+import { InvoicePreview, OrderTools } from "@/components/OrderTools";
 
 const STATUS_BADGES: Record<string, string> = {
   pending: "bg-slate-100 text-slate-700",
@@ -23,6 +25,7 @@ const PAY_BADGES: Record<string, string> = {
 };
 
 export default function UserOrdersPage() {
+  const [loadFailed, setLoadFailed] = useState(false);
   const [orders, setOrders] = useState<Order[]>([]);
   const [filter, setFilter] = useState("all");
   const [loading, setLoading] = useState(true);
@@ -65,7 +68,7 @@ export default function UserOrdersPage() {
         if (active) setOrders(res.orders || []);
       })
       .catch(() => {
-        if (active) setOrders([]);
+        if (active) setLoadFailed(true);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -76,7 +79,7 @@ export default function UserOrdersPage() {
   }, [filter]);
 
   return (
-    <DashboardShell allowedRoles={["user"]}>
+    <DashboardShell loadFailed={loadFailed} allowedRoles={["user"]}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white">My Orders</h1>
@@ -123,7 +126,7 @@ export default function UserOrdersPage() {
                 <tr key={o._id}>
                   <td className="px-4 py-3 font-semibold text-slate-900 dark:text-white">
                     <div className="flex items-center gap-3">
-                      <img src={o.image} alt={o.batchTitle} className="h-10 w-10 rounded-lg object-cover" />
+                      <Image width={40} height={40} unoptimized={isExternalPhoto(o.image)} src={o.image} alt={o.batchTitle} className="h-10 w-10 rounded-lg object-cover" />
                       <span>{o.batchTitle}</span>
                     </div>
                   </td>
@@ -145,16 +148,8 @@ export default function UserOrdersPage() {
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex flex-wrap items-center gap-2">
-                      {o.paymentStatus === "paid" && (
-                        <button
-                          type="button"
-                          onClick={() => downloadOrderInvoice(o)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
-                        >
-                          <FileDown className="h-3.5 w-3.5" />
-                          Invoice
-                        </button>
-                      )}
+                      <OrderTools order={o} />
+                      {o.paymentStatus === "paid" && <InvoicePreview order={o} />}
                       {o.status === "delivered" && !o.rating && (
                         <button
                           type="button"

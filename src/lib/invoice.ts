@@ -1,7 +1,7 @@
 import { jsPDF } from "jspdf";
 import type { Order } from "./api";
 
-export function downloadOrderInvoice(order: Order) {
+export function buildInvoice(order: Order) {
   const doc = new jsPDF();
 
   doc.setFillColor(4, 120, 87);
@@ -55,5 +55,9 @@ export function downloadOrderInvoice(order: Order) {
   doc.setTextColor(100, 116, 139);
   doc.text("Thank you for supporting verified Bangladeshi farmer groups directly on KrishiHaat.", 16, 200);
 
-  doc.save(`KrishiHaat-Invoice-${order.tranId}.pdf`);
+  return doc;
+}
+
+export function downloadOrderInvoice(order: Order) {
+  buildInvoice(order).save(`KrishiHaat-Invoice-${order.tranId}.pdf`);
 }

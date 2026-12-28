@@ -1,5 +1,9 @@
 "use client";
 
+import Image from "next/image";
+import { useStock } from "@/components/HarvestTools";
+import { LoadError } from "@/components/LoadError";
+
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
@@ -64,7 +68,9 @@ const TOP_DISTRICTS = [
 
 export default function HomePage() {
   const { t } = useLanguage();
+  const [loadFailed, setLoadFailed] = useState(false);
   const [batches, setBatches] = useState<Batch[]>([]);
+  const stock = useStock(batches.map((b) => b._id).join(","));
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -72,7 +78,7 @@ export default function HomePage() {
       .then((res) => {
         setBatches((res.batches || []).slice(0, 6));
       })
-      .catch(() => setBatches([]))
+      .catch(() => setLoadFailed(true))
       .finally(() => setLoading(false));
   }, []);
 
@@ -126,7 +132,7 @@ export default function HomePage() {
               className="relative hidden lg:block"
             >
               <div className="overflow-hidden rounded-3xl border border-emerald-400/20 bg-emerald-900/40 p-2 shadow-2xl">
-                <img
+                <Image width={900} height={675} sizes="(max-width: 768px) 100vw, 50vw" preload
                   src="/crops/himsagar-mango.jpg"
                   alt="Fresh seasonal mangoes ready for harvest"
                   className="aspect-[4/3] w-full rounded-2xl object-cover"
@@ -177,7 +183,7 @@ export default function HomePage() {
                 className="group overflow-hidden rounded-2xl border border-emerald-950/10 bg-white p-3 text-center shadow-sm transition-all hover:-translate-y-1 hover:border-emerald-600 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-emerald-500"
               >
                 <div className="mx-auto aspect-square w-full overflow-hidden rounded-xl bg-emerald-50 dark:bg-slate-800">
-                  <img
+                  <Image width={240} height={240} sizes="(max-width: 640px) 42vw, 16vw"
                     src={cat.image}
                     alt={cat.label}
                     className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
@@ -210,7 +216,7 @@ export default function HomePage() {
             </Link>
           </div>
 
-          {loading ? (
+          {loadFailed ? <LoadError /> : loading ? (
             <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {[...Array(6)].map((_, idx) => (
                 <div key={idx} className="h-80 animate-pulse rounded-2xl bg-slate-200/70 dark:bg-slate-800" />
@@ -225,7 +231,7 @@ export default function HomePage() {
           ) : (
             <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {batches.map((batch, idx) => (
-                <BatchCard key={batch._id} batch={batch} index={idx} />
+                <BatchCard key={batch._id} batch={{ ...batch, ...stock?.rows.find((row) => row._id === batch._id) }} index={idx} />
               ))}
             </div>
           )}

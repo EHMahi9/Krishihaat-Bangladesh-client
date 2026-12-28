@@ -5,13 +5,14 @@ import { DashboardShell } from "@/components/DashboardShell";
 import { apiFetch, type Order } from "@/lib/api";
 
 export default function UserOverviewPage() {
+  const [loadFailed, setLoadFailed] = useState(false);
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     apiFetch<{ success: boolean; orders: Order[] }>("/api/orders/my", { auth: true })
       .then((res) => setOrders(res.orders || []))
-      .catch(() => setOrders([]))
+      .catch(() => setLoadFailed(true))
       .finally(() => setLoading(false));
   }, []);
 
@@ -25,7 +26,7 @@ export default function UserOverviewPage() {
     .reduce((sum, o) => sum + o.totalAmount, 0);
 
   return (
-    <DashboardShell allowedRoles={["user"]}>
+    <DashboardShell loadFailed={loadFailed} allowedRoles={["user"]}>
       <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Buyer Overview</h1>
       <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Track your harvest pre-orders and seasonal spending.</p>
 

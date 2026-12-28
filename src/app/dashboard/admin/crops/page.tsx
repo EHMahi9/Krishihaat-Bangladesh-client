@@ -1,5 +1,9 @@
 "use client";
 
+import Image from "next/image";
+import { isExternalPhoto } from "@/lib/photos";
+import { ImageField } from "@/components/ImageField";
+
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { DashboardShell } from "@/components/DashboardShell";
@@ -7,6 +11,7 @@ import { apiFetch, type Crop } from "@/lib/api";
 import { CROP_CATEGORIES } from "@/lib/districts";
 
 export default function AdminCropsPage() {
+  const [loadFailed, setLoadFailed] = useState(false);
   const [crops, setCrops] = useState<Crop[]>([]);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Crop | null>(null);
@@ -25,7 +30,7 @@ export default function AdminCropsPage() {
   useEffect(() => {
     apiFetch<{ success: boolean; crops: Crop[] }>("/api/crops")
       .then((res) => setCrops(res.crops || []))
-      .catch(() => setCrops([]));
+      .catch(() => setLoadFailed(true));
   }, []);
 
   function openNew() {
@@ -101,7 +106,7 @@ export default function AdminCropsPage() {
   }
 
   return (
-    <DashboardShell allowedRoles={["admin"]}>
+    <DashboardShell loadFailed={loadFailed} allowedRoles={["admin"]}>
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Manage Crops</h1>
@@ -132,7 +137,7 @@ export default function AdminCropsPage() {
               <tr key={c._id}>
                 <td className="px-4 py-3 font-semibold dark:text-white">
                   <div className="flex items-center gap-3">
-                    <img src={c.image} alt={c.name} className="h-9 w-9 rounded-lg object-cover" />
+                    <Image width={36} height={36} unoptimized={isExternalPhoto(c.image)} src={c.image} alt={c.name} className="h-9 w-9 rounded-lg object-cover" />
                     <span>{c.name}</span>
                   </div>
                 </td>
@@ -181,7 +186,7 @@ export default function AdminCropsPage() {
               ))}
             </select>
             <input type="text" placeholder="Season (e.g. May to July)" value={season} onChange={(e) => setSeason(e.target.value)} required className="w-full rounded-xl border px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
-            <input type="url" placeholder="Image URL" value={image} onChange={(e) => setImage(e.target.value)} required className="w-full rounded-xl border px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
+            <ImageField value={image} change={setImage} required />
             <textarea rows={2} placeholder="Short description" value={description} onChange={(e) => setDescription(e.target.value)} required className="w-full rounded-xl border px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" onClick={() => setModalOpen(false)} className="rounded-xl border px-4 py-2 text-sm dark:border-slate-700 dark:text-slate-200">Cancel</button>

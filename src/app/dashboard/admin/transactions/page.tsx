@@ -5,6 +5,7 @@ import { DashboardShell } from "@/components/DashboardShell";
 import { apiFetch, type PaymentRecord } from "@/lib/api";
 
 export default function AdminTransactionsPage() {
+  const [loadFailed, setLoadFailed] = useState(false);
   const [payments, setPayments] = useState<PaymentRecord[]>([]);
   const [totalValidRevenue, setTotalValidRevenue] = useState(0);
   const [status, setStatus] = useState("all");
@@ -19,11 +20,11 @@ export default function AdminTransactionsPage() {
         setPayments(res.payments || []);
         setTotalValidRevenue(res.totalValidRevenue || 0);
       })
-      .catch(() => setPayments([]));
+      .catch(() => setLoadFailed(true));
   }, [status]);
 
   return (
-    <DashboardShell allowedRoles={["admin"]}>
+    <DashboardShell loadFailed={loadFailed} allowedRoles={["admin"]}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Transactions</h1>

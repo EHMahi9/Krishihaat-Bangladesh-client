@@ -1,5 +1,7 @@
 "use client";
 
+import Image from "next/image";
+import { isExternalPhoto } from "@/lib/photos";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
@@ -20,17 +22,22 @@ import { toast } from "sonner";
 import { apiFetch, type Batch, type BatchReview } from "@/lib/api";
 import { authClient, syncJwtFromSession, type AppUser } from "@/lib/auth-client";
 import { BD_DISTRICTS } from "@/lib/districts";
+import { SaveHarvest, useStock } from "@/components/HarvestTools";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
+import { useLanguage } from "@/components/LanguageProvider";
 
 export default function BatchDetailPage() {
   const params = useParams();
   const router = useRouter();
+  const { lang, t } = useLanguage();
   const id = params?.id as string;
 
   const { data: session, isPending: sessionPending } = authClient.useSession();
 
-  const [batch, setBatch] = useState<Batch | null>(null);
+  const [initialBatch, setBatch] = useState<Batch | null>(null);
+  const stock = useStock(initialBatch?._id || "");
+  const batch = initialBatch && { ...initialBatch, ...stock?.rows[0] };
   const [reviews, setReviews] = useState<BatchReview[]>([]);
   const [aiTips, setAiTips] = useState<string | null>(null);
   const [loadingTips, setLoadingTips] = useState(false);
@@ -123,16 +130,16 @@ export default function BatchDetailPage() {
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-400">
               <AlertCircle className="h-6 w-6" />
             </div>
-            <h2 className="mt-4 text-xl font-bold text-slate-900 dark:text-white">Batch Not Found</h2>
+            <h2 className="mt-4 text-xl font-bold text-slate-900 dark:text-white">{t.batchNotFound}</h2>
             <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-              The harvest batch you are looking for does not exist or has been removed.
+              {t.batchNotFoundSub}
             </p>
             <Link
               href="/batches"
               className="mt-6 inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-5 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-emerald-800"
             >
               <ArrowLeft className="h-4 w-4" />
-              Back to Batches
+              {t.backToBatches}
             </Link>
           </div>
         </main>
@@ -145,9 +152,10 @@ export default function BatchDetailPage() {
   const role = dbRole || (session?.user as unknown as AppUser)?.role || "user";
   const userLoggedIn = !!session?.user;
 
-  const harvestPassed = new Date(batch.harvestDate) < new Date();
-  const soldOut = batch.availableKg <= 0 || batch.availableKg < batch.minOrderKg;
-  const batchClosed = batch.status !== "open";
+  const harvestPassed = new Date(batch.harvestDate) <= new Date();
+  const soldOut = batch.availableKg < batch.minOrderKg;
+  const stockLabel = batch.availableKg === 0 ? t.soldOut : t.belowMinOrder;
+  const batchClosed = batch.status !== "open" || (!!stock && !stock.stale && !stock.rows.length);
 
   const isSoldOutOrClosed = soldOut || batchClosed || harvestPassed;
 
@@ -226,6 +234,7 @@ export default function BatchDetailPage() {
         auth: true,
         body: JSON.stringify({
           message: `Give 2 short storage tips and 1 quick Bangladeshi recipe idea for fresh ${batch.cropName}.`,
+          language: lang,
         }),
       });
       setAiTips(res.reply);
@@ -247,7 +256,7 @@ export default function BatchDetailPage() {
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-emerald-800 dark:text-slate-400 dark:hover:text-emerald-400"
           >
             <ArrowLeft className="h-4 w-4" />
-            Back to Batches
+            {t.backToBatches}
           </Link>
 
           <div className="mt-6 grid gap-10 lg:grid-cols-3">
@@ -256,7 +265,7 @@ export default function BatchDetailPage() {
               {/* Image & Title Card */}
               <div className="overflow-hidden rounded-2xl border border-emerald-950/10 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
                 <div className="relative aspect-[16/10] w-full overflow-hidden bg-emerald-50 dark:bg-slate-800">
-                  <img
+                  <Image fill sizes="(max-width: 1024px) 100vw, 60vw" unoptimized={isExternalPhoto(batch.image)}
                     src={batch.image || "/crops/himsagar-mango.jpg"}
                     alt={batch.title}
                     className="h-full w-full object-cover"
@@ -269,7 +278,7 @@ export default function BatchDetailPage() {
                       soldOut ? "bg-rose-600" : batch.status !== "open" ? "bg-amber-600" : "bg-emerald-700"
                     }`}
                   >
-                    {soldOut ? "Sold Out" : batch.status !== "open" ? `Status: ${batch.status}` : `${batch.availableKg} kg available`}
+                    {soldOut ? stockLabel : batch.status !== "open" ? `Status: ${batch.status}` : `${batch.availableKg} ${t.availableSuffix}`}
                   </span>
                 </div>
 
@@ -290,8 +299,8 @@ export default function BatchDetailPage() {
                   {/* Progress bar */}
                   <div className="mt-8 rounded-xl border border-slate-100 bg-stone-50 p-4 dark:border-slate-800 dark:bg-slate-800/60">
                     <div className="flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-200">
-                      <span>Pre-ordered: {batch.totalKg - batch.availableKg} kg</span>
-                      <span>Total Batch: {batch.totalKg} kg</span>
+                      <span>{t.preOrderedLabel}: {batch.totalKg - batch.availableKg} kg</span>
+                      <span>{t.totalBatchLabel}: {batch.totalKg} kg</span>
                     </div>
                     <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
                       <div
@@ -300,8 +309,8 @@ export default function BatchDetailPage() {
                       />
                     </div>
                     <div className="mt-2 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-                      <span>Min Order: {batch.minOrderKg} kg</span>
-                      <span className="font-bold text-emerald-800 dark:text-emerald-400">{batch.availableKg} kg left</span>
+                      <span>{t.minOrderLabel}: {batch.minOrderKg} kg</span>
+                      <span className="font-bold text-emerald-800 dark:text-emerald-400">{batch.availableKg} {t.leftSuffix}</span>
                     </div>
                   </div>
                 </div>
@@ -310,33 +319,33 @@ export default function BatchDetailPage() {
               {/* Specifications & Operator Summary */}
               <div className="grid gap-6 sm:grid-cols-2">
                 <div className="rounded-2xl border border-emerald-950/10 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white">Harvest Details</h3>
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white">{t.harvestDetails}</h3>
                   <div className="mt-4 space-y-3 text-xs text-slate-600 dark:text-slate-400">
                     <div className="flex items-center justify-between border-b border-slate-100 pb-2.5 dark:border-slate-800">
                       <span className="flex items-center gap-2">
                         <MapPin className="h-4 w-4 text-slate-400" />
-                        District
+                        {t.districtLabel}
                       </span>
                       <span className="font-semibold text-slate-900 dark:text-white">{batch.district}</span>
                     </div>
                     <div className="flex items-center justify-between border-b border-slate-100 pb-2.5 dark:border-slate-800">
                       <span className="flex items-center gap-2">
                         <Calendar className="h-4 w-4 text-slate-400" />
-                        Harvest Date
+                        {t.harvestDateLabel}
                       </span>
                       <span className="font-semibold text-slate-900 dark:text-white">{harvestLabel}</span>
                     </div>
                     <div className="flex items-center justify-between border-b border-slate-100 pb-2.5 dark:border-slate-800">
                       <span className="flex items-center gap-2">
                         <Package className="h-4 w-4 text-slate-400" />
-                        Price per kg
+                        {t.pricePerKgLabel}
                       </span>
                       <span className="font-semibold text-emerald-800 dark:text-emerald-400">৳{batch.pricePerKg}</span>
                     </div>
                     <div className="flex items-center justify-between pt-0.5">
                       <span className="flex items-center gap-2">
                         <Truck className="h-4 w-4 text-slate-400" />
-                        Delivery Charge
+                        {t.deliveryChargeLabel}
                       </span>
                       <span className="font-semibold text-slate-900 dark:text-white">৳{batch.deliveryCharge}</span>
                     </div>
@@ -344,26 +353,26 @@ export default function BatchDetailPage() {
                 </div>
 
                 <div className="rounded-2xl border border-emerald-950/10 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white">Operator & Farm</h3>
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white">{t.operatorAndFarm}</h3>
                   <div className="mt-4 space-y-3 text-xs text-slate-600 dark:text-slate-400">
                     <div className="flex items-center justify-between border-b border-slate-100 pb-2.5 dark:border-slate-800">
                       <span className="flex items-center gap-2">
                         <Store className="h-4 w-4 text-slate-400" />
-                        Farm Name
+                        {t.farmNameLabel}
                       </span>
-                      <span className="font-semibold text-slate-900 dark:text-white">{batch.farmName}</span>
+                      <Link href={"/farms/" + batch._id} className="font-semibold text-emerald-700 underline dark:text-emerald-400">{batch.farmName} →</Link>
                     </div>
                     <div className="flex items-center justify-between border-b border-slate-100 pb-2.5 dark:border-slate-800">
                       <span className="flex items-center gap-2">
                         <ShieldCheck className="h-4 w-4 text-slate-400" />
-                        Operator
+                        {t.operatorLabel}
                       </span>
                       <span className="font-semibold text-slate-900 dark:text-white">{batch.operatorName}</span>
                     </div>
                     <div className="flex items-center justify-between pt-0.5">
                       <span className="flex items-center gap-2">
                         <MapPin className="h-4 w-4 text-slate-400" />
-                        Location
+                        {t.locationLabel}
                       </span>
                       <span className="font-semibold text-slate-900 dark:text-white">{batch.district}</span>
                     </div>
@@ -376,10 +385,10 @@ export default function BatchDetailPage() {
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                      Storage &amp; Recipe Tips (AI)
+                      {t.aiTipsTitle}
                     </h3>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                      Get quick freshness &amp; kitchen ideas for {batch.cropName}.
+                      {t.aiTipsSub} {batch.cropName}.
                     </p>
                   </div>
                   <button
@@ -389,7 +398,7 @@ export default function BatchDetailPage() {
                     className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-3.5 py-2 text-xs font-semibold text-white hover:bg-amber-600 disabled:opacity-60"
                   >
                     <Sparkles className="h-3.5 w-3.5" />
-                    {loadingTips ? "Loading..." : aiTips ? "Refresh Tips" : "Get AI Tips"}
+                    {loadingTips ? t.loadingBtn : aiTips ? t.refreshTips : t.getAiTips}
                   </button>
                 </div>
                 {aiTips && (
@@ -402,7 +411,7 @@ export default function BatchDetailPage() {
               {/* Buyer Reviews */}
               <div className="rounded-2xl border border-emerald-950/10 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white">Buyer Reviews</h3>
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white">{t.buyerReviewsTitle}</h3>
                   {(batch.reviewCount || 0) > 0 && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
                       <Star className="h-3.5 w-3.5 fill-current" />
@@ -412,7 +421,7 @@ export default function BatchDetailPage() {
                 </div>
                 {reviews.length === 0 ? (
                   <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
-                    No buyer reviews yet. Reviews appear once delivered orders are rated.
+                    {t.noReviewsYet}
                   </p>
                 ) : (
                   <div className="mt-4 space-y-3">
@@ -433,55 +442,61 @@ export default function BatchDetailPage() {
             {/* Right column: Pre-order Section / Form */}
             <div className="space-y-6">
               <div className="sticky top-20 rounded-2xl border border-emerald-950/10 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-                <h3 className="text-lg font-bold text-slate-900 dark:text-white">Pre-order Harvest</h3>
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-lg font-bold text-slate-900 dark:text-white">{t.preorderHarvestTitle}</h3>
+                  <SaveHarvest batch={batch} />
+                </div>
+                <p className="mt-3 text-xs font-semibold text-emerald-700 dark:text-emerald-400" role="status">
+                  {stock?.stale ? t.stockPaused : stock && !stock.rows.length ? t.harvestRemoved : `${batch.availableKg} ${t.leftSuffix} · ${t.updatesEvery20s}`}
+                </p>
                 <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-                  Secure your quantity before harvest day with online payment.
+                  {t.preorderSub}
                 </p>
 
                 {!userLoggedIn ? (
                   <div className="mt-6 space-y-4">
                     <div className="rounded-xl bg-amber-50 p-4 text-xs text-amber-800 dark:bg-amber-950/50 dark:text-amber-300">
-                      Please log in as a buyer to place a pre-order for this batch.
+                      {t.loginToPreorderPrompt}
                     </div>
                     <Link
                       href={`/login?redirect=/batches/${id}`}
                       className="block w-full rounded-xl bg-emerald-700 py-3 text-center text-xs font-bold text-white shadow-sm transition-colors hover:bg-emerald-800"
                     >
-                      Log In to Pre-order
+                      {t.loginToPreorderBtn}
                     </Link>
                   </div>
                 ) : role === "operator" || role === "admin" ? (
                   <div className="mt-6 space-y-4">
                     <div className="rounded-xl bg-rose-50 p-4 text-xs text-rose-800 dark:bg-rose-950/50 dark:text-rose-300">
-                      Only buyers can place orders.
+                      {t.onlyBuyersCanOrder}
                     </div>
                     <button
                       disabled
                       className="w-full rounded-xl bg-slate-100 py-3 text-center text-xs font-bold text-slate-400 cursor-not-allowed dark:bg-slate-800"
                     >
-                      Pre-order Unavailable
+                      {t.preorderUnavailable}
                     </button>
                   </div>
                 ) : isSoldOutOrClosed ? (
                   <div className="mt-6 space-y-4">
                     <div className="rounded-xl bg-rose-50 p-4 text-xs text-rose-800 font-semibold dark:bg-rose-950/50 dark:text-rose-300">
                       {soldOut
-                        ? "Sold Out"
+                        ? stockLabel
                         : harvestPassed
-                        ? "Harvest Date Passed"
-                        : "Batch Closed"}
+                        ? t.harvestDatePassed
+                        : t.batchClosed}
                     </div>
                     <button
                       disabled
                       className="w-full rounded-xl bg-slate-100 py-3 text-center text-xs font-bold text-slate-400 cursor-not-allowed dark:bg-slate-800"
                     >
-                      Cannot Place Order
+                      {t.cannotPlaceOrder}
                     </button>
                   </div>
                 ) : (
                   <form onSubmit={handleOrderSubmit} className="mt-6 space-y-4">
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">Buyer Name</label>
+                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">{t.buyerNameLabel}</label>
                       <input
                         type="text"
                         disabled
@@ -491,7 +506,7 @@ export default function BatchDetailPage() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">Buyer Email</label>
+                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">{t.buyerEmailLabel}</label>
                       <input
                         type="email"
                         disabled
@@ -501,19 +516,19 @@ export default function BatchDetailPage() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">Phone Number *</label>
+                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">{t.phoneLabel}</label>
                       <input
                         type="tel"
                         required
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
-                        placeholder="e.g. 01700000000"
+                        placeholder={t.phonePlaceholder}
                         className="mt-1 w-full rounded-xl border border-slate-200 bg-stone-50/50 py-2.5 px-3 text-xs text-slate-900 focus:border-emerald-600 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:focus:bg-slate-800"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">Delivery District *</label>
+                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">{t.deliveryDistrictLabel}</label>
                       <select
                         value={deliveryDistrict}
                         onChange={(e) => setDeliveryDistrict(e.target.value)}
@@ -528,20 +543,20 @@ export default function BatchDetailPage() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">Delivery Address *</label>
+                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">{t.deliveryAddressLabel}</label>
                       <textarea
                         required
                         rows={2}
                         value={deliveryAddress}
                         onChange={(e) => setDeliveryAddress(e.target.value)}
-                        placeholder="House/Street, Area, Thana..."
+                        placeholder={t.deliveryAddressPlaceholder}
                         className="mt-1 w-full rounded-xl border border-slate-200 bg-stone-50/50 py-2 px-3 text-xs text-slate-900 focus:border-emerald-600 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:focus:bg-slate-800"
                       />
                     </div>
 
                     <div>
                       <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                        Quantity (kg) * <span className="text-slate-400 font-normal">(Min: {batch.minOrderKg} kg, Max: {batch.availableKg} kg)</span>
+                        {t.quantityKgLabel} <span className="text-slate-400 font-normal">(Min: {batch.minOrderKg} kg, Max: {batch.availableKg} kg)</span>
                       </label>
                       <input
                         type="number"
@@ -558,21 +573,21 @@ export default function BatchDetailPage() {
                     {/* Payment Gateway Selector */}
                     <div>
                       <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                        Payment Gateway *
+                        {t.paymentGatewayLabel}
                       </label>
                       <div className="mt-1.5 grid grid-cols-1 gap-2">
                         {[
                           {
                             id: "sslcommerz" as const,
-                            label: "SSLCommerz (bKash, Nagad, Cards)",
+                            label: t.sslLabel,
                             active: paymentMethods.sslcommerz,
-                            badge: !methodsLoaded ? "Checking..." : paymentMethods.sslcommerz ? "Active" : "Sandbox Offline",
+                            badge: !methodsLoaded ? t.checkingLabel : paymentMethods.sslcommerz ? t.activeLabel : t.sandboxOfflineLabel,
                           },
                           {
                             id: "stripe" as const,
-                            label: "Stripe Checkout (Cards — BDT)",
+                            label: t.stripeLabel,
                             active: paymentMethods.stripe,
-                            badge: !methodsLoaded ? "Checking..." : paymentMethods.stripe ? "Active" : "Not Configured",
+                            badge: !methodsLoaded ? t.checkingLabel : paymentMethods.stripe ? t.activeLabel : t.notConfiguredLabel,
                           },
                         ].map((gw) => {
                           const selected = paymentMethod === gw.id;
@@ -603,7 +618,7 @@ export default function BatchDetailPage() {
                       </div>
                       {paymentMethod === "sslcommerz" && !paymentMethods.sslcommerz && (
                         <p className="mt-1.5 text-[11px] text-amber-700 dark:text-amber-400">
-                          SSLCommerz sandbox credentials are currently unavailable on the server; switch to Stripe above to pay immediately.
+                          {t.sslOfflineNote}
                         </p>
                       )}
                     </div>
@@ -611,15 +626,15 @@ export default function BatchDetailPage() {
                     {/* Live summary */}
                     <div className="rounded-xl border border-emerald-950/10 bg-emerald-50/60 p-4 space-y-2 text-xs dark:border-emerald-900 dark:bg-emerald-950/40">
                       <div className="flex justify-between text-slate-600 dark:text-slate-300">
-                        <span>Quantity × Price:</span>
+                        <span>{t.quantityXPrice}</span>
                         <span>{quantityKg} kg × ৳{batch.pricePerKg} = ৳{quantityKg * batch.pricePerKg}</span>
                       </div>
                       <div className="flex justify-between text-slate-600 dark:text-slate-300">
-                        <span>Delivery Charge:</span>
+                        <span>{t.deliveryChargeLabel}:</span>
                         <span>৳{batch.deliveryCharge}</span>
                       </div>
                       <div className="flex justify-between border-t border-emerald-950/10 pt-2 font-extrabold text-emerald-950 text-sm dark:border-emerald-900 dark:text-emerald-300">
-                        <span>Total Amount:</span>
+                        <span>{t.totalAmountLabel}</span>
                         <span>৳{totalPrice}</span>
                       </div>
                     </div>
@@ -629,7 +644,7 @@ export default function BatchDetailPage() {
                       disabled={submitting}
                       className="w-full rounded-xl bg-emerald-700 py-3 text-center text-xs font-bold text-white shadow-sm transition-colors hover:bg-emerald-800 disabled:opacity-50"
                     >
-                      {submitting ? "Processing..." : `Proceed to Secure Payment (৳${totalPrice})`}
+                      {submitting ? t.processingLabel : `${t.proceedPaymentBtn} (৳${totalPrice})`}
                     </button>
                   </form>
                 )}

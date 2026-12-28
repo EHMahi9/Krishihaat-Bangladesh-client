@@ -1,12 +1,18 @@
 "use client";
 
+import Image from "next/image";
+import { isExternalPhoto } from "@/lib/photos";
+import { CompareButton } from "./Compare";
+import { SaveHarvest } from "./HarvestTools";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { Calendar, MapPin, Sprout, Star, Store } from "lucide-react";
 import type { Batch } from "@/lib/api";
 
 export function BatchCard({ batch, index = 0 }: { batch: Batch; index?: number }) {
-  const soldOut = batch.availableKg <= 0;
+  const unavailable = batch.status !== "open" ? "Closed" : batch.availableKg === 0 ? "Sold Out"
+    : batch.availableKg < batch.minOrderKg ? "Below minimum"
+    : new Date(batch.harvestDate) <= new Date() ? "Orders closed" : null;
   const harvestLabel = new Date(batch.harvestDate).toLocaleDateString("en-GB", {
     day: "numeric",
     month: "short",
@@ -22,18 +28,19 @@ export function BatchCard({ batch, index = 0 }: { batch: Batch; index?: number }
       whileHover={{ y: -4 }}
       className="flex h-full flex-col overflow-hidden rounded-2xl border border-emerald-950/10 bg-white shadow-sm transition-shadow hover:shadow-md dark:border-slate-800 dark:bg-slate-900"
     >
-      <div className="relative aspect-[16/10] w-full overflow-hidden bg-emerald-50 dark:bg-slate-800">
-        <img
+      <div className="group relative aspect-[16/10] w-full overflow-hidden bg-emerald-50 dark:bg-slate-800">
+        <Image fill sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw" unoptimized={isExternalPhoto(batch.image)}
           src={batch.image || "/crops/himsagar-mango.jpg"}
           alt={batch.title}
-          className="h-full w-full object-cover"
+          className="h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-105"
         />
+        <div className="absolute bottom-3 right-3"><SaveHarvest batch={batch} /></div>
         <span className="absolute left-3 top-3 rounded-full bg-white/95 px-2.5 py-1 text-xs font-semibold text-emerald-800 shadow-sm dark:bg-slate-900/90 dark:text-emerald-300">
           {batch.category}
         </span>
-        {soldOut ? (
+        {unavailable ? (
           <span className="absolute right-3 top-3 rounded-full bg-rose-600 px-2.5 py-1 text-xs font-semibold text-white shadow-sm">
-            Sold Out
+            {unavailable}
           </span>
         ) : (
           <span className="absolute right-3 top-3 rounded-full bg-emerald-700 px-2.5 py-1 text-xs font-semibold text-white shadow-sm">
@@ -75,6 +82,7 @@ export function BatchCard({ batch, index = 0 }: { batch: Batch; index?: number }
           </p>
         </div>
 
+        <CompareButton batch={batch} />
         <div className="mt-auto flex items-center justify-between border-t border-slate-100 pt-4 dark:border-slate-800">
           <div>
             <span className="text-lg font-extrabold text-emerald-800 dark:text-emerald-400">৳{batch.pricePerKg}</span>
@@ -83,12 +91,12 @@ export function BatchCard({ batch, index = 0 }: { batch: Batch; index?: number }
           <Link
             href={`/batches/${batch._id}`}
             className={`rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
-              soldOut
+              unavailable
                 ? "bg-slate-100 text-slate-500 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-400"
                 : "bg-emerald-700 text-white hover:bg-emerald-800"
             }`}
           >
-            {soldOut ? "Sold Out" : "View Details"}
+            {unavailable || "View Details"}
           </Link>
         </div>
       </div>

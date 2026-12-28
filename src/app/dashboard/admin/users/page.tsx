@@ -18,6 +18,7 @@ interface AdminUserRow {
 }
 
 export default function AdminUsersPage() {
+  const [loadFailed, setLoadFailed] = useState(false);
   const [users, setUsers] = useState<AdminUserRow[]>([]);
   const [roleFilter, setRoleFilter] = useState("all");
 
@@ -33,7 +34,7 @@ export default function AdminUsersPage() {
     const qs = roleFilter !== "all" ? `?role=${roleFilter}` : "";
     apiFetch<{ success: boolean; users: AdminUserRow[] }>(`/api/admin/users${qs}`, { auth: true })
       .then((res) => setUsers(res.users || []))
-      .catch(() => setUsers([]));
+      .catch(() => setLoadFailed(true));
   }, [roleFilter]);
 
   async function toggleVerify(u: AdminUserRow) {
@@ -51,7 +52,7 @@ export default function AdminUsersPage() {
   }
 
   return (
-    <DashboardShell allowedRoles={["admin"]}>
+    <DashboardShell loadFailed={loadFailed} allowedRoles={["admin"]}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Manage Users & Operators</h1>

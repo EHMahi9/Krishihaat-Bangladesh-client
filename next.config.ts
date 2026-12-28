@@ -5,8 +5,7 @@ const API_URL = process.env.API_URL || process.env.NEXT_PUBLIC_API_URL || "http:
 const nextConfig: NextConfig = {
   images: {
     remotePatterns: [
-      { protocol: "https", hostname: "**" },
-      { protocol: "http", hostname: "**" },
+      { protocol: "https", hostname: "krishihaatbangladesh.vercel.app", pathname: "/crops/**" },
     ],
   },
   async rewrites() {

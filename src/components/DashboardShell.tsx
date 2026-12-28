@@ -1,5 +1,9 @@
 "use client";
 
+import Image from "next/image";
+import { Notifications } from "./DashboardInsights";
+import { LoadError } from "@/components/LoadError";
+
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -7,6 +11,7 @@ import {
   BarChart3,
   Boxes,
   CreditCard,
+  Heart,
   Home,
   Leaf,
   LogOut,
@@ -36,9 +41,11 @@ interface NavItem {
 }
 
 export function DashboardShell({
+  loadFailed = false,
   allowedRoles,
   children,
 }: {
+  loadFailed?: boolean;
   allowedRoles: Array<"user" | "operator" | "admin">;
   children: React.ReactNode;
 }) {
@@ -104,6 +111,7 @@ export function DashboardShell({
   const menuByRole: Record<"user" | "operator" | "admin", NavItem[]> = {
     user: [
       { href: "/dashboard/user", label: "Overview", icon: <BarChart3 className="h-4 w-4" /> },
+      { href: "/dashboard/user/saved", label: "Saved Harvests", icon: <Heart className="size-4" /> },
       { href: "/dashboard/user/orders", label: "My Orders", icon: <ShoppingBag className="h-4 w-4" /> },
       { href: "/dashboard/user/payments", label: "Payment History", icon: <CreditCard className="h-4 w-4" /> },
       { href: "/dashboard/profile", label: "Profile", icon: <UserIcon className="h-4 w-4" /> },
@@ -201,12 +209,13 @@ export function DashboardShell({
           </div>
 
           <div className="flex items-center gap-3">
+            <Notifications key={user.email} />
             <ThemeToggle />
             <div className="text-right hidden sm:block">
               <p className="text-sm font-semibold text-slate-900 dark:text-white">{user.name}</p>
               <p className="text-[11px] font-semibold uppercase text-emerald-700 dark:text-emerald-400">{user.role}</p>
             </div>
-            <img
+            <Image width={36} height={36} unoptimized
               src={
                 user.image ||
                 `https://ui-avatars.com/api/?name=${encodeURIComponent(user.name)}&background=047857&color=fff`
@@ -217,7 +226,7 @@ export function DashboardShell({
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6">{children}</main>
+        <main className="flex-1 p-4 sm:p-6">{loadFailed ? <LoadError /> : children}</main>
       </div>
     </div>
   );

@@ -1,4 +1,4 @@
-import { getStoredToken, syncJwtFromSession } from "./auth-client";
+import { clearStoredToken, getStoredToken, syncJwtFromSession } from "./auth-client";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
@@ -97,22 +97,26 @@ export async function apiFetch<T>(
     headers.set("Content-Type", "application/json");
   }
 
+  const request = () => fetch(API_BASE + path, { ...init, headers, cache: "no-store" });
+  const cached = auth ? getStoredToken() : null;
   if (auth) {
-    let token = getStoredToken();
-    if (!token) {
-      const synced = await syncJwtFromSession();
-      token = synced.token;
-    }
-    if (token) {
-      headers.set("Authorization", `Bearer ${token}`);
-    }
+    const token = cached || (await syncJwtFromSession()).token;
+    if (!token) throw new Error("Please sign in to continue.");
+    headers.set("Authorization", "Bearer " + token);
   }
 
-  const res = await fetch(`${API_BASE}${path}`, {
-    ...init,
-    headers,
-    cache: "no-store",
-  });
+  let res = await request();
+  // Only retry a rejected JWT, never a timeout or an ambiguous checkout response.
+  if (cached && res.status === 401) {
+    if (getStoredToken() === cached) clearStoredToken();
+    const { token } = await syncJwtFromSession();
+    if (token && (!init.method || init.method === "GET")) {
+      headers.set("Authorization", "Bearer " + token);
+      res = await request();
+    } else if (token) {
+      throw new Error("Session refreshed. Please submit again.");
+    }
+  }
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {

@@ -1,13 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
+import { usePathname } from "next/navigation";
+import { motion, useReducedMotion } from "framer-motion";
 
 // Skip curtain on initial page load so SSR / first paint is never delayed
 let hasCompletedInitialRender = false;
 
 export default function Template({ children }: { children: React.ReactNode }) {
-  const [playCurtain] = useState(() => hasCompletedInitialRender);
+  const pathname = usePathname();
+  const reducedMotion = useReducedMotion();
+  const [navigating] = useState(() => hasCompletedInitialRender);
+  const playCurtain = navigating && !reducedMotion && !/^\/(dashboard|payment)(\/|$)/.test(pathname);
   const [done, setDone] = useState(() => !hasCompletedInitialRender);
 
   useEffect(() => {
@@ -22,7 +26,7 @@ export default function Template({ children }: { children: React.ReactNode }) {
           initial={{ y: "100%" }}
           animate={{ y: ["100%", "0%", "0%", "-100%"] }}
           transition={{
-            duration: 0.54,
+            duration: 0.38,
             times: [0, 0.36, 0.56, 1],
             ease: [0.77, 0, 0.175, 1],
           }}
@@ -32,7 +36,7 @@ export default function Template({ children }: { children: React.ReactNode }) {
           <motion.div
             initial={{ opacity: 0, scale: 0.85 }}
             animate={{ opacity: [0, 1, 1, 0], scale: [0.85, 1.04, 1, 0.94] }}
-            transition={{ duration: 0.54, times: [0, 0.32, 0.62, 1], ease: "easeInOut" }}
+            transition={{ duration: 0.38, times: [0, 0.32, 0.62, 1], ease: "easeInOut" }}
             className="flex flex-col items-center gap-3"
           >
             <div className="rounded-2xl border border-amber-400/50 bg-emerald-950/75 p-2.5 shadow-2xl">

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -19,7 +20,7 @@ export function Navbar({ onOpenAi }: { onOpenAi?: () => void }) {
   const pathname = usePathname();
   const router = useRouter();
   const { lang, toggleLang, t } = useLanguage();
-  const { data: session, isPending } = authClient.useSession();
+  const { data: session } = authClient.useSession();
   const [dbUser, setDbUser] = useState<AppUser | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -105,16 +106,14 @@ export function Navbar({ onOpenAi }: { onOpenAi?: () => void }) {
           </button>
           <ThemeToggle />
 
-          {isPending ? (
-            <div className="h-9 w-24 animate-pulse rounded-lg bg-slate-100 dark:bg-slate-800" />
-          ) : activeUser ? (
+          {activeUser ? (
             <div className="relative">
               <button
                 type="button"
                 onClick={() => setDropdownOpen((v) => !v)}
                 className="flex items-center gap-2 rounded-full border border-emerald-950/10 bg-emerald-50/60 py-1 pl-1.5 pr-3 text-sm font-medium text-slate-800 hover:bg-emerald-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
               >
-                <img
+                <Image width={28} height={28} unoptimized
                   src={
                     activeUser.image ||
                     `https://ui-avatars.com/api/?name=${encodeURIComponent(activeUser.name)}&background=047857&color=fff`
@@ -239,14 +238,14 @@ export function Navbar({ onOpenAi }: { onOpenAi?: () => void }) {
                   onClick={() => setMenuOpen(false)}
                   className="flex-1 rounded-lg border px-3 py-2 text-center text-sm font-semibold dark:border-slate-700 dark:text-slate-200"
                 >
-                  Login
+                  {t.navLogin}
                 </Link>
                 <Link
                   href="/register"
                   onClick={() => setMenuOpen(false)}
                   className="flex-1 rounded-lg bg-emerald-700 px-3 py-2 text-center text-sm font-semibold text-white"
                 >
-                  Register
+                  {t.navRegister}
                 </Link>
               </div>
             )}

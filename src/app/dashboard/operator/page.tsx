@@ -1,5 +1,6 @@
 "use client";
 
+import { Trends } from "@/components/DashboardInsights";
 import { useEffect, useState } from "react";
 import { AlertCircle } from "lucide-react";
 import { DashboardShell } from "@/components/DashboardShell";
@@ -14,18 +15,19 @@ interface OperatorStats {
 }
 
 export default function OperatorOverviewPage() {
+  const [loadFailed, setLoadFailed] = useState(false);
   const [user, setUser] = useState<AppUser | null>(null);
   const [stats, setStats] = useState<OperatorStats | null>(null);
 
   useEffect(() => {
-    syncJwtFromSession().then(({ user: u }) => setUser(u));
+    syncJwtFromSession().then(({ user: u }) => u ? setUser(u) : setLoadFailed(true));
     apiFetch<{ success: boolean } & OperatorStats>("/api/operator/stats", { auth: true })
       .then((res) => setStats(res))
-      .catch(() => setStats({ totalBatches: 0, openBatches: 0, totalKgSold: 0, totalRevenue: 0 }));
+      .catch(() => setLoadFailed(true));
   }, []);
 
   return (
-    <DashboardShell allowedRoles={["operator"]}>
+    <DashboardShell loadFailed={loadFailed} allowedRoles={["operator"]}>
       <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Operator Overview</h1>
       <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
         {user?.farmName ? `${user.farmName} — ` : ""}Manage your seasonal harvest batches and revenue.
@@ -66,6 +68,7 @@ export default function OperatorOverviewPage() {
           </div>
         </div>
       )}
+      <Trends role="operator" />
     </DashboardShell>
   );
 }
