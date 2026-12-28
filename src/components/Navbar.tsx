@@ -15,12 +15,13 @@ import {
 } from "@/lib/auth-client";
 import { useLanguage } from "./LanguageProvider";
 import { ThemeToggle } from "./ThemeToggle";
+import { CartButton } from "./CartDrawer";
 
 export function Navbar({ onOpenAi }: { onOpenAi?: () => void }) {
   const pathname = usePathname();
   const router = useRouter();
   const { lang, toggleLang, t } = useLanguage();
-  const { data: session } = authClient.useSession();
+  const { data: session, isPending } = authClient.useSession();
   const [dbUser, setDbUser] = useState<AppUser | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -105,6 +106,7 @@ export function Navbar({ onOpenAi }: { onOpenAi?: () => void }) {
             {lang === "en" ? "বাং" : "EN"}
           </button>
           <ThemeToggle />
+          <CartButton />
 
           {activeUser ? (
             <div className="relative">
@@ -160,20 +162,22 @@ export function Navbar({ onOpenAi }: { onOpenAi?: () => void }) {
               )}
             </div>
           ) : (
-            <>
-              <Link
-                href="/login"
-                className="rounded-lg px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
-              >
-                {t.navLogin}
-              </Link>
-              <Link
-                href="/register"
-                className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800"
-              >
-                {t.navRegister}
-              </Link>
-            </>
+            !isPending && (
+              <>
+                <Link
+                  href="/login"
+                  className="rounded-lg px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+                >
+                  {t.navLogin}
+                </Link>
+                <Link
+                  href="/register"
+                  className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800"
+                >
+                  {t.navRegister}
+                </Link>
+              </>
+            )
           )}
         </div>
 
@@ -186,6 +190,7 @@ export function Navbar({ onOpenAi }: { onOpenAi?: () => void }) {
             {lang === "en" ? "বাং" : "EN"}
           </button>
           <ThemeToggle />
+          <CartButton />
           <button
             type="button"
             onClick={() => setMenuOpen((v) => !v)}

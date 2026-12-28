@@ -26,11 +26,14 @@ import { SaveHarvest, useStock } from "@/components/HarvestTools";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { useLanguage } from "@/components/LanguageProvider";
+import { useCart } from "@/components/CartDrawer";
+import { ShoppingCart } from "lucide-react";
 
 export default function BatchDetailPage() {
   const params = useParams();
   const router = useRouter();
   const { lang, t } = useLanguage();
+  const { addItem, setOpen: openCart } = useCart();
   const id = params?.id as string;
 
   const { data: session, isPending: sessionPending } = authClient.useSession();
@@ -56,6 +59,9 @@ export default function BatchDetailPage() {
   });
   const [methodsLoaded, setMethodsLoaded] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<"sslcommerz" | "stripe">("stripe");
+  const [couponInput, setCouponInput] = useState("");
+  const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discountAmount: number } | null>(null);
+  const [applyingCoupon, setApplyingCoupon] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -170,7 +176,37 @@ export default function BatchDetailPage() {
     Math.max(0, ((batch.totalKg - batch.availableKg) / (batch.totalKg || 1)) * 100)
   );
 
-  const totalPrice = quantityKg * batch.pricePerKg + batch.deliveryCharge;
+  const subtotal = quantityKg * batch.pricePerKg;
+  const discountAmount = appliedCoupon ? Math.min(appliedCoupon.discountAmount, subtotal) : 0;
+  const totalPrice = Math.max(1, Number((subtotal + batch.deliveryCharge - discountAmount).toFixed(2)));
+
+  const handleApplyCoupon = async () => {
+    const code = couponInput.trim().toUpperCase();
+    if (!code) return;
+    if (!userLoggedIn) {
+      toast.info("Please log in to apply a promo code.");
+      return;
+    }
+    setApplyingCoupon(true);
+    try {
+      const res = await apiFetch<{
+        success: boolean;
+        coupon: { code: string };
+        discountAmount: number;
+      }>("/api/coupons/validate", {
+        method: "POST",
+        auth: true,
+        body: JSON.stringify({ code, subtotal, deliveryTotal: batch.deliveryCharge }),
+      });
+      setAppliedCoupon({ code: res.coupon.code, discountAmount: res.discountAmount });
+      toast.success(`Promo ${res.coupon.code} applied (-৳${res.discountAmount})`);
+    } catch (err) {
+      setAppliedCoupon(null);
+      toast.error(err instanceof Error ? err.message : "Invalid promo code.");
+    } finally {
+      setApplyingCoupon(false);
+    }
+  };
 
   const handleOrderSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -206,6 +242,7 @@ export default function BatchDetailPage() {
           deliveryAddress,
           buyerPhone: phone,
           paymentMethod,
+          ...(appliedCoupon ? { couponCode: appliedCoupon.code } : {}),
         }),
       });
 
@@ -623,6 +660,38 @@ export default function BatchDetailPage() {
                       )}
                     </div>
 
+                    {/* Promo Code */}
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={couponInput}
+                        onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                        placeholder="Promo code (optional)"
+                        className="flex-1 rounded-xl border border-slate-200 bg-stone-50/50 py-2 px-3 text-xs uppercase text-slate-900 focus:border-emerald-600 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:focus:bg-slate-800"
+                      />
+                      {appliedCoupon ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAppliedCoupon(null);
+                            setCouponInput("");
+                          }}
+                          className="rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 dark:border-slate-600 dark:text-slate-200"
+                        >
+                          Remove
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={applyingCoupon || !couponInput.trim()}
+                          onClick={handleApplyCoupon}
+                          className="rounded-xl bg-amber-500 px-3 py-2 text-xs font-bold text-white hover:bg-amber-600 disabled:opacity-50"
+                        >
+                          {applyingCoupon ? "..." : "Apply"}
+                        </button>
+                      )}
+                    </div>
+
                     {/* Live summary */}
                     <div className="rounded-xl border border-emerald-950/10 bg-emerald-50/60 p-4 space-y-2 text-xs dark:border-emerald-900 dark:bg-emerald-950/40">
                       <div className="flex justify-between text-slate-600 dark:text-slate-300">
@@ -633,6 +702,12 @@ export default function BatchDetailPage() {
                         <span>{t.deliveryChargeLabel}:</span>
                         <span>৳{batch.deliveryCharge}</span>
                       </div>
+                      {appliedCoupon && (
+                        <div className="flex justify-between font-semibold text-emerald-700 dark:text-emerald-400">
+                          <span>Promo ({appliedCoupon.code}):</span>
+                          <span>-৳{discountAmount}</span>
+                        </div>
+                      )}
                       <div className="flex justify-between border-t border-emerald-950/10 pt-2 font-extrabold text-emerald-950 text-sm dark:border-emerald-900 dark:text-emerald-300">
                         <span>{t.totalAmountLabel}</span>
                         <span>৳{totalPrice}</span>
@@ -645,6 +720,17 @@ export default function BatchDetailPage() {
                       className="w-full rounded-xl bg-emerald-700 py-3 text-center text-xs font-bold text-white shadow-sm transition-colors hover:bg-emerald-800 disabled:opacity-50"
                     >
                       {submitting ? t.processingLabel : `${t.proceedPaymentBtn} (৳${totalPrice})`}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const ok = await addItem(batch._id, quantityKg);
+                        if (ok) openCart(true);
+                      }}
+                      className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-emerald-700 py-2.5 text-xs font-bold text-emerald-800 transition-colors hover:bg-emerald-50 dark:border-emerald-500 dark:text-emerald-300 dark:hover:bg-emerald-950/40"
+                    >
+                      <ShoppingCart className="h-3.5 w-3.5" />
+                      Add to Cart
                     </button>
                   </form>
                 )}

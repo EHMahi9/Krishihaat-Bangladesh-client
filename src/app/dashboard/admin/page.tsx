@@ -83,7 +83,11 @@ export default function AdminOverviewPage() {
           </div>
         </>
       )}
-      <Trends role="admin" />
+      <Trends
+        role="admin"
+        reportTitle="All Verified Bangladeshi Farms"
+        revenueByCategory={stats?.revenueByCategory}
+      />
     </DashboardShell>
   );
 }

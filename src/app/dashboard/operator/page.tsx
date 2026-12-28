@@ -68,7 +68,7 @@ export default function OperatorOverviewPage() {
           </div>
         </div>
       )}
-      <Trends role="operator" />
+      <Trends role="operator" reportTitle={user?.farmName || user?.name} />
     </DashboardShell>
   );
 }

@@ -2,9 +2,10 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Bell } from "lucide-react";
+import { Bell, Download } from "lucide-react";
 import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
+import { downloadSalesReport } from "@/lib/invoice";
 
 type Feed = { seenAt: string | null; items: { at: string; label: string; href: string }[] };
 
@@ -63,7 +64,15 @@ export function Notifications() {
 type Month = { _id: string; sales: number; orders: number; kg: number; refunds: number };
 const taka = new Intl.NumberFormat("en-BD", { style: "currency", currency: "BDT", maximumFractionDigits: 2 });
 
-export function Trends({ role }: { role: "operator" | "admin" }) {
+export function Trends({
+  role,
+  reportTitle,
+  revenueByCategory,
+}: {
+  role: "operator" | "admin";
+  reportTitle?: string;
+  revenueByCategory?: Array<{ category: string; revenue: number }>;
+}) {
   const [months, setMonths] = useState<Month[]>();
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -73,10 +82,28 @@ export function Trends({ role }: { role: "operator" | "admin" }) {
     return () => controller.abort();
   }, [role]);
   const peak = Math.max(1, ...(months || []).map((month) => month.sales));
+  const handleExportPdf = () => {
+    if (!months) return;
+    downloadSalesReport({ role, title: reportTitle, months, revenueByCategory });
+    toast.success("Sales report PDF downloaded.");
+  };
   return (
-    <section className="mt-6 rounded-2xl border bg-white p-5 shadow-sm dark:bg-slate-900">
-      <h2 className="text-lg font-bold">Monthly sales</h2>
-      <p className="mb-4 text-xs text-slate-500">Latest 12 active months by order date in Dhaka. Sales include delivery and exclude pending refunds.</p>
+    <section className="mt-6 rounded-2xl border bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white">Monthly sales</h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400">Latest 12 active months by order date in Dhaka. Sales include delivery and exclude pending refunds.</p>
+        </div>
+        <button
+          type="button"
+          onClick={handleExportPdf}
+          disabled={!months || months.length === 0}
+          className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <Download className="h-3.5 w-3.5" />
+          Export PDF Report
+        </button>
+      </div>
       {failed ? <p role="alert">Couldn’t load monthly sales.</p> : !months ? <p>Loading…</p> : !months.length ? <p>No sales yet.</p> :
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm whitespace-nowrap tabular-nums">

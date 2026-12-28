@@ -11,7 +11,7 @@ import { Footer } from "@/components/Footer";
 import { toast } from "sonner";
 import { getDashboardPath, syncJwtFromSession } from "@/lib/auth-client";
 
-type Result = { order: Order; transactionStatus?: "VALID" | "FAILED" | "CANCELLED" };
+type Result = { order: Order; orders?: Order[]; transactionStatus?: "VALID" | "FAILED" | "CANCELLED" };
 
 function PaymentContent() {
   const tranId = useSearchParams().get("tranId");
@@ -46,8 +46,11 @@ function PaymentResult({ tranId }: { tranId: string | null }) {
       if (!active) return;
       setResult(data);
       const options = { id: "payment-" + tranId };
-      if (data.order.paymentStatus === "refund_pending") toast.warning("Refund pending", options);
-      else if (data.order.paymentStatus === "paid") toast.success("Payment confirmed", options);
+      const orders = data.orders?.length ? data.orders : [data.order];
+      const anyRefund = orders.some((o) => o.paymentStatus === "refund_pending");
+      const anyPaid = orders.some((o) => o.paymentStatus === "paid");
+      if (anyRefund) toast.warning("Refund pending for one or more items", options);
+      else if (anyPaid) toast.success("Payment confirmed", options);
       else if (data.transactionStatus === "CANCELLED") toast.info("Payment cancelled", options);
       else if (data.order.status === "failed") toast.error("Payment failed", options);
       else toast.info("Payment has not been confirmed.", options);
@@ -109,7 +112,11 @@ function PaymentResult({ tranId }: { tranId: string | null }) {
     );
   }
 
-  if (order.paymentStatus !== "paid" && order.paymentStatus !== "refund_pending") {
+  const allOrders = result?.orders?.length ? result.orders : [order];
+  const anyConfirmedOrRefund = allOrders.some(
+    (o) => o.paymentStatus === "paid" || o.paymentStatus === "refund_pending",
+  );
+  if (!anyConfirmedOrRefund) {
     const cancelled = result?.transactionStatus === "CANCELLED";
     const failed = order.status === "failed" || cancelled;
     return (
@@ -129,7 +136,9 @@ function PaymentResult({ tranId }: { tranId: string | null }) {
     );
   }
 
-  const isRefundPending = order.paymentStatus === "refund_pending";
+  const isRefundPending = allOrders.some((o) => o.paymentStatus === "refund_pending");
+  const isMulti = allOrders.length > 1;
+  const grandTotal = allOrders.reduce((sum, o) => sum + Number(o.totalAmount || 0), 0);
 
   return (
     <div className="w-full max-w-lg rounded-2xl border border-emerald-950/10 bg-white p-8 text-center shadow-sm dark:border-slate-800 dark:bg-slate-900">
@@ -144,21 +153,46 @@ function PaymentResult({ tranId }: { tranId: string | null }) {
       </h1>
       <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
         {isRefundPending
-          ? "The batch sold out or closed before fulfillment. Your payment was recorded and marked for refund."
-          : "Your payment has been validated and your harvest share is reserved."}
+          ? "One or more batches sold out or closed before fulfillment. Those items were marked for refund."
+          : isMulti
+            ? `Your payment has been validated for ${allOrders.length} harvest batches.`
+            : "Your payment has been validated and your harvest share is reserved."}
       </p>
 
-      <div className="mt-6 rounded-xl bg-stone-50 p-4 text-left text-sm dark:bg-slate-800">
-        <p><span className="font-semibold">Batch:</span> {order.batchTitle}</p>
-        <p className="mt-1"><span className="font-semibold">Quantity:</span> {order.quantityKg} kg</p>
-        <p className="mt-1"><span className="font-semibold">Total Paid:</span> ৳{order.totalAmount}</p>
-        <p className="mt-1 break-all text-xs text-slate-500 dark:text-slate-400">
-          <span className="font-semibold">Transaction ID:</span> {order.tranId}
+      <div className="mt-6 space-y-3 rounded-xl bg-stone-50 p-4 text-left text-sm dark:bg-slate-800">
+        {allOrders.map((o) => (
+          <div key={o._id} className="flex items-start justify-between gap-3 border-b border-slate-200 pb-2.5 last:border-0 last:pb-0 dark:border-slate-700">
+            <div>
+              <p className="font-semibold text-slate-900 dark:text-white">{o.batchTitle}</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                {o.quantityKg} kg · {o.paymentStatus === "refund_pending" ? "Refund Pending" : "Reserved"}
+              </p>
+            </div>
+            <div className="text-right">
+              <p className="font-bold text-emerald-800 dark:text-emerald-400">৳{o.totalAmount}</p>
+              {isMulti && o.paymentStatus === "paid" && (
+                <button
+                  type="button"
+                  onClick={() => downloadOrderInvoice(o)}
+                  className="mt-1 text-[11px] font-semibold text-amber-600 underline dark:text-amber-400"
+                >
+                  Invoice PDF
+                </button>
+              )}
+            </div>
+          </div>
+        ))}
+        <div className="flex justify-between pt-1 font-extrabold text-slate-900 dark:text-white">
+          <span>Total Paid:</span>
+          <span>৳{grandTotal}</span>
+        </div>
+        <p className="break-all text-xs text-slate-500 dark:text-slate-400">
+          <span className="font-semibold">Transaction ID:</span> {tranId}
         </p>
       </div>
 
       <div className="mt-6 flex flex-wrap justify-center gap-3">
-        {!isRefundPending && order.paymentStatus === "paid" && (
+        {!isMulti && !isRefundPending && order.paymentStatus === "paid" && (
           <button
             type="button"
             onClick={() => downloadOrderInvoice(order)}

@@ -20,6 +20,7 @@ import {
   PlusCircle,
   ShoppingBag,
   Sprout,
+  Tag,
   User as UserIcon,
   Users,
   X,
@@ -128,6 +129,7 @@ export function DashboardShell({
       { href: "/dashboard/admin/users", label: "Manage Users", icon: <Users className="h-4 w-4" /> },
       { href: "/dashboard/admin/batches", label: "All Batches", icon: <Boxes className="h-4 w-4" /> },
       { href: "/dashboard/admin/transactions", label: "Transactions", icon: <CreditCard className="h-4 w-4" /> },
+      { href: "/dashboard/admin/coupons", label: "Coupons", icon: <Tag className="h-4 w-4" /> },
       { href: "/dashboard/profile", label: "Profile", icon: <UserIcon className="h-4 w-4" /> },
     ],
   };
