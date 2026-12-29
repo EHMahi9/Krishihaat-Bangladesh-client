@@ -1,6 +1,6 @@
 # KrishiHaat — Client Web App
 
-**Farm-to-Home Harvest Pre-Order Platform** (Assignment-10_CAT_0008).
+**Farm-to-Home Harvest Pre-Order Platform** (KrishiHaat Bangladesh).
 
 ## Purpose
 KrishiHaat enables buyers to pre-order upcoming seasonal harvests directly from verified Bangladeshi farmer groups and pay securely online with SSLCommerz.
